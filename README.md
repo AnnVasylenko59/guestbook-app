@@ -1,69 +1,54 @@
-# Лабораторна робота №7: Шаблонізація у Spring MVC з використанням FreeMarker та формування HTML-листів (Gmail SMTP)
+# Лабораторна робота №9: Захист веб-застосунку та REST API за допомогою Spring Security
 
 ## 📌 Мета роботи
-Ознайомитися з принципами серверної шаблонізації у Spring MVC на основі шаблонізатора FreeMarker. Навчитися створювати динамічні HTML-шаблони для веб-сторінок та e-mail повідомлень, використовувати змінні, колекції, умовні конструкції та підключати зовнішні ресурси. Освоїти інтеграцію Spring Boot із SMTP Gmail, створення HTML-листів через FreeMarker та надсилання їх через сервіс `JavaMailSender`.
+Освоїти механізми автентифікації та авторизації у веб-застосунках на базі Spring Security. Навчитися налаштовувати ланцюжок фільтрів безпеки (`SecurityFilterChain`), хешувати паролі через `BCryptPasswordEncoder`, реалізовувати власний `UserDetailsService` та реєстрацію користувачів, розмежовувати доступ за ролями (`USER`, `ADMIN`) для веб-інтерфейсу, контролерів і `/api/**`, а також обробляти помилки `401 Unauthorized` та `403 Forbidden`.
 
 ---
 
 ## 🛠 Технології та стек
-* **Java 21**
-* **Spring Boot / Spring MVC 3.3.4**
-* **FreeMarker** (серверний шаблонізатор для листів)
-* **Thymeleaf** (шаблонізатор для веб-інтерфейсу)
-* **Spring Mail (`JavaMailSender` & `jakarta.mail`)**
-* **Gmail SMTP (App Password)**
+* **Java 21** (компіляція модулів `core`, `persistence`, `web`)
+* **Spring Boot / Spring MVC / Spring Security 3.3.4**
+* **BCrypt (`BCryptPasswordEncoder`)** для безпечного зберігання паролів
+* **Thymeleaf** та **Thymeleaf Extras Spring Security 6** для умовного рендерингу UI
+* **Flyway** для міграцій БД та оновлення BCrypt-хешів користувачів
+* **ArchUnit** для перевірки архітектурних обмежень між шарами
 * **Maven** (багатомодульний проєкт: `core`, `persistence`, `web`)
 
 ---
 
 ## 📂 Структура проєкту
-Архітектура побудована за принципами чистої архітектури та поділена на три Maven-модулі. Зміни цієї лабораторної роботи зосереджені у модулі `web`:
+Архітектура проєкту дотримується поділу на три Maven-модулі з контролем залежностей через тести ArchUnit:
 
-| Модуль | Призначення | Зміни в ЛР №7 |
+| Модуль | Призначення | Зміни в ЛР №9 |
 | :--- | :--- | :--- |
-| **`core`** | Бізнес-логіка, доменні моделі (`Book`), порти та сервіси. | *Без змін* |
-| **`persistence`** | JDBC-реалізація репозиторіїв та робота з БД. | *Без змін* |
-| **`web`** | Контролери, конфігурація та веб-інтерфейс. | Додано FreeMarker, SMTP Gmail, `EmailFreemarkerConfig`, `EmailTemplateProcessor`, `MailService` та шаблон листа `new_book.ftl`. |
+| **`core`** | Бізнес-логіка, доменні моделі, порти та сервіси. | Додано `UserAccount`, `UserRepositoryPort` та `UserService` без залежностей від Spring/JPA. |
+| **`persistence`** | Реалізація доступу до даних та міграції БД. | Додано адаптер `JpaUserAdapter` та міграцію `V2__update_users_bcrypt.sql` з BCrypt-хешами для `admin` і `anna_vasylenko`. |
+| **`web`** | Контролери, конфігурація безпеки, шаблони та фільтри. | Додано `SecurityConfig`, `CustomUserDetailsService`, `AuthController`, `SecurityAuditListener`, сторінки `login.html`, `register.html`, `confirm.html`, `error/403.html` та оновлено `fragments/header.html`. |
 
 ---
 
-## 🚀 Виконані завдання та розширення (+20%)
+## 🚀 Виконані завдання
 
-1. **Підготовка середовища та конфігурація SMTP:**
-    * Додано залежності `spring-boot-starter-freemarker` та `spring-boot-starter-mail` у файл `web/pom.xml`.
-    * Налаштовано підключення до Gmail SMTP через `App Password` у `application.properties`:
-      ```properties
-      spring.mail.host=smtp.gmail.com
-      spring.mail.port=587
-      spring.mail.username=${MAIL_USERNAME}
-      spring.mail.password=${MAIL_PASSWORD}
-      spring.mail.properties.mail.smtp.auth=true
-      spring.mail.properties.mail.smtp.starttls.enable=true
-      spring.mail.default-encoding=UTF-8
-      ```
+1. **Конфігурація безпеки (`SecurityConfig`) та хешування паролів:**
+   * Підключено `BCryptPasswordEncoder` і налаштовано `SecurityFilterChain` з `@EnableWebSecurity` та `@EnableMethodSecurity`.
+   * Задано публічний доступ до статичних ресурсів і сторінок `/login`, `/register`, `/confirm`, `/403`, `/404`.
+   * Обмежено доступ до `/h2-console/**`, `/api/**` та керування книгами (`/books/add` та змінні/захищені маршрути `/books/**`) виключно для ролі `ADMIN`, тоді як перегляд каталогу і робота з коментарями доступні ролям `USER` та `ADMIN`.
 
-2. **Конфігурація FreeMarker для листів:**
-    * Створено клас **`EmailFreemarkerConfig`**, який налаштовує окремий конфіг завантаження шаблонів виключно з каталогу `classpath:/mail-templates/`, ізолюючи їх від Thymeleaf.
+2. **Автентифікація, `UserDetailsService` та реєстрація (`AuthController`):**
+   * Реалізовано `CustomUserDetailsService` через `UserService` та `JpaUserAdapter` для завантаження користувачів із БД і призначення ролей (`ROLE_USER`, `ROLE_ADMIN`).
+   * Реалізовано сторінки входу (`/login`) і реєстрації (`/register`) з автоматичним хешуванням пароля при створенні нового користувача з роллю `USER` та генерацією коду підтвердження (`/confirm`).
 
-3. **Створення HTML-шаблону листа (`new_book.ftl`):**
-    * Розроблено стилізований HTML-шаблон листа із застосуванням inline-CSS.
-    * Використано динамічні змінні (`${title}`, `${author}`, `${year}`, `${added}`).
-    * **Розширення (+20%):**
-        * Інтегровано логотип застосунку через raw-URL з GitHub (`<img src="https://raw.githubusercontent.com/.../logo.png">`).
-        * Додано кастомний футер із поточним роком (`BookApp © 2026`).
-        * Реалізовано умовний блок для виділення раритетних видань (`<#if year < 2000>`).
-        * Налаштовано форматування дати додавання (`yyyy-MM-dd HH:mm`).
+3. **Обробка `401 Unauthorized` та `403 Forbidden`:**
+   * Для запитів до `/api/**` налаштовано повернення статусу `401 Unauthorized` (`HttpStatusEntryPoint`) при відсутності автентифікації.
+   * Для веб-запитів із недостатніми правами налаштовано `accessDeniedPage("/403")` та створено шаблон `templates/error/403.html`.
 
-4. **Сервісна логіка розсилки:**
-    * Створено **`EmailTemplateProcessor`** для рендерингу шаблонів FreeMarker у стрічку HTML.
-    * Реалізовано **`MailService`**, який формує `MimeMessage` та безпечно надсилає лист через `JavaMailSender` (із блоком `try-catch`, щоб збій поштового сервера не переривав процес збереження книги).
-
-5. **Інтеграція у контролер:**
-    * Оновлено метод POST-запиту в `BooksController`, який після успішного збереження нової книги викликає `mailService.sendNewBookEmail(book)`.
+4. **Розмежування прав у UI (`fragments/header.html`) та архітектурні перевірки:**
+   * Налаштовано відображення імені користувача та кнопки виходу (`POST /logout`) лише для автентифікованих користувачів, а кнопки «Додати книгу» — лише для ролі `ADMIN`.
+   * Підтверджено проходження архітектурних тестів (`CoreArchitectureTest`, `RepositoryLocationTest`, `WebArchitectureTest`, `ControllerLocationTest`) та збірки `mvn clean package`.
 
 ---
 
 ## 🖥 Перевірка роботи
-1. **Перегляд каталогу:** `http://localhost:8080/books`
-2. **Додавання нової книги (з тригером відправки листа):** `http://localhost:8080/books/new`
-3. **Перевірка пошти:** У поштовій скриньці (Gmail) з'являється стилізований HTML-лист про успішне додавання книги.
+1. **Захист API (`GET http://localhost:8080/api/books`):** без авторизації повертається `401 Unauthorized`, під `ADMIN` (`Basic Auth`) — `200 OK` з JSON-списком книг.
+2. **Автентифікація та реєстрація:** відкриття форм `/login` та `/register`, вхід під користувачами `anna_vasylenko` (`USER`) та `admin` (`ADMIN`), вихід на `/login?logout`.
+3. **Авторизація та `403 Forbidden`:** під роллю `USER` у каталозі `/books` відсутня кнопка «Додати книгу», а перехід на `/books/add` відкриває сторінку `403 — Доступ заборонено`.
