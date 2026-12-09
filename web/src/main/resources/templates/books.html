@@ -30,6 +30,10 @@
         </form>
     </section>
 
+    <section class="section" th:if="${diagnostics != null}">
+        <p th:text="${diagnostics}"></p>
+    </section>
+
     <section class="section">
         <div class="section-header">
             <div>

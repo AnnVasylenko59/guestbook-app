@@ -1,4 +1,3 @@
-
 package app.web;
 
 import app.core.domain.Book;
