@@ -1,3 +1,4 @@
+
 package app.core.service;
 
 import app.core.domain.Comment;
@@ -7,6 +8,7 @@ import app.core.port.CommentRepositoryPort;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 
 public class CommentService {
 
@@ -19,46 +21,20 @@ public class CommentService {
         this.repo = repo;
     }
 
-    public void addComment(
-            long bookId,
-            String author,
-            String text
-    ) {
+    public void addComment(long bookId, String author, String text) {
         if (bookId <= 0) {
-            throw new IllegalArgumentException(
-                    "Invalid bookId"
-            );
+            throw new IllegalArgumentException("Invalid bookId");
         }
 
         if (author == null || author.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Author is required"
-            );
-        }
-
-        if (author.trim().length() > 64) {
-            throw new IllegalArgumentException(
-                    "Author must be at most 64 characters"
-            );
+            throw new IllegalArgumentException("Author is required");
         }
 
         if (text == null || text.isBlank()) {
-            throw new IllegalArgumentException(
-                    "Text is required"
-            );
+            throw new IllegalArgumentException("Text is required");
         }
 
-        if (text.trim().length() > 1000) {
-            throw new IllegalArgumentException(
-                    "Text must be at most 1000 characters"
-            );
-        }
-
-        repo.add(
-                bookId,
-                author.trim(),
-                text.trim()
-        );
+        repo.add(bookId, author.trim(), text.trim());
     }
 
     public Page<Comment> findComments(
@@ -69,22 +45,11 @@ public class CommentService {
             int size
     ) {
         if (bookId <= 0) {
-            throw new IllegalArgumentException(
-                    "Invalid bookId"
-            );
+            throw new IllegalArgumentException("Invalid bookId");
         }
 
-        if (page < 0) {
-            page = 0;
-        }
-
-        if (size <= 0) {
-            size = 20;
-        }
-
-        if (size > 100) {
-            size = 100;
-        }
+        page = Math.max(page, 0);
+        size = size <= 0 ? 20 : Math.min(size, 100);
 
         return repo.list(
                 bookId,
@@ -94,31 +59,25 @@ public class CommentService {
         );
     }
 
-    /**
-     * Видалити коментар можна тільки протягом
-     * 24 годин після його створення.
-     */
-    public void delete(
-            long bookId,
-            long commentId
-    ) {
-        Comment comment =
-                repo.findById(
-                        bookId,
-                        commentId
-                );
-
-        if (comment == null) {
-            throw new IllegalArgumentException(
-                    "Comment not found"
-            );
+    public List<Comment> getCommentsByUser(Long userId) {
+        if (userId == null || userId <= 0) {
+            throw new IllegalArgumentException("Invalid userId");
         }
 
-        Duration age =
-                Duration.between(
-                        comment.getCreatedAt(),
-                        Instant.now()
-                );
+        return repo.findByUserId(userId);
+    }
+
+    public void delete(long bookId, long commentId) {
+        Comment comment = repo.findById(bookId, commentId);
+
+        if (comment == null) {
+            throw new IllegalArgumentException("Comment not found");
+        }
+
+        Duration age = Duration.between(
+                comment.getCreatedAt(),
+                Instant.now()
+        );
 
         if (age.isNegative()) {
             throw new IllegalStateException(
@@ -132,9 +91,6 @@ public class CommentService {
             );
         }
 
-        repo.delete(
-                bookId,
-                commentId
-        );
+        repo.delete(bookId, commentId);
     }
 }

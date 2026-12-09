@@ -1,0 +1,85 @@
+
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Коментарі користувача</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body>
+
+<div class="container">
+
+    <p style="margin-bottom: 20px;">
+        <a th:href="@{/books}"
+           style="color: #6366f1; text-decoration: none; font-weight: 500;">
+            ← Назад до каталогу
+        </a>
+    </p>
+
+    <div style="background: white; padding: 24px;
+                border-radius: 12px; margin-bottom: 24px;">
+
+        <h1 style="margin: 0; font-size: 24px;">
+            Коментарі користувача:
+            <span style="color: #6366f1;"
+                  th:text="${username}">
+                Username
+            </span>
+        </h1>
+    </div>
+
+    <div th:if="${#lists.isEmpty(comments)}">
+        <p>Користувач ще не залишив жодного коментаря.</p>
+    </div>
+
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+
+        <div th:each="c : ${comments}"
+             style="background: white; padding: 20px;
+                    border-radius: 12px;
+                    border-left: 4px solid #6366f1;">
+
+            <div style="display: flex;
+                        justify-content: space-between;
+                        margin-bottom: 12px;">
+
+                <span style="font-size: 13px; color: #64748b;"
+                      th:text="${c.createdAt}">
+                    Дата
+                </span>
+
+                <a th:href="@{/comments(bookId=${c.bookId})}"
+                   style="background: #f1f5f9;
+                          padding: 4px 10px;
+                          border-radius: 6px;
+                          text-decoration: none;">
+
+                    <span th:text="'Книга #' + ${c.bookId}">
+                        Книга
+                    </span>
+                </a>
+            </div>
+
+            <p style="margin: 0; color: #334155;"
+               th:text="${c.text}">
+                Текст коментаря
+            </p>
+
+        </div>
+    </div>
+
+    <footer style="text-align: center;
+                   margin-top: 40px;
+                   color: #94a3b8;">
+
+        <p th:text="#{footer.text}">
+            BookShelf · Guestbook Application
+        </p>
+
+    </footer>
+
+</div>
+
+</body>
+</html>

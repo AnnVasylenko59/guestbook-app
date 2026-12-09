@@ -18,11 +18,9 @@ public class BookService {
         if (page < 0) {
             page = 0;
         }
-
         if (size <= 0) {
             size = 10;
         }
-
         if (size > 100) {
             size = 100;
         }
@@ -36,7 +34,6 @@ public class BookService {
         if (id <= 0) {
             throw new IllegalArgumentException("Invalid book ID");
         }
-
         return catalogRepository.findById(id);
     }
 
@@ -44,15 +41,12 @@ public class BookService {
         if (title == null || title.isBlank()) {
             throw new IllegalArgumentException("Title is required");
         }
-
         if (author == null || author.isBlank()) {
             throw new IllegalArgumentException("Author is required");
         }
-
         if (pubYear <= 0) {
             throw new IllegalArgumentException("Invalid publication year");
         }
-
         return catalogRepository.add(title.trim(), author.trim(), pubYear);
     }
 }

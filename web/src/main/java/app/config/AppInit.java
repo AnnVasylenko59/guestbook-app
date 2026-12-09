@@ -1,15 +1,22 @@
 package app.config;
 
-import app.persistence.jdbc.DbInit;
 import app.web.AppStatsService;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
+import org.springframework.boot.autoconfigure.domain.EntityScan;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.web.servlet.support.SpringBootServletInitializer;
 import org.springframework.context.ApplicationContext;
+import org.springframework.data.jpa.repository.config.EnableJpaRepositories;
 
 @SpringBootApplication(scanBasePackages = {"app"})
+@EnableJpaRepositories(basePackages = {"app.persistence.repository"})
+@EntityScan(basePackages = {"app.persistence.entity"})
 public class AppInit extends SpringBootServletInitializer {
+
+    private static final Logger log = LoggerFactory.getLogger(AppInit.class);
 
     @Override
     protected SpringApplicationBuilder configure(
@@ -20,27 +27,19 @@ public class AppInit extends SpringBootServletInitializer {
 
     public static void main(String[] args) {
 
-        DbInit.init();
-
         ApplicationContext context =
                 SpringApplication.run(AppInit.class, args);
 
-        System.out.println("\n--------------------------------------------------");
-        System.out.println("ПЕРЕВІРКА ЗАВАНТАЖЕННЯ ПАРАМЕТРІВ ТА БІНІВ:");
+        log.info("\n--------------------------------------------------");
+        log.info("ПЕРЕВІРКА ЗАВАНТАЖЕННЯ ПАРАМЕТРІВ ТА БІНІВ:");
 
         AppStatsService statsService =
                 context.getBean(AppStatsService.class);
 
         statsService.printCustomProperties();
 
-        System.out.println(
-                statsService.getQuickStatsSummary()
-        );
-
-        System.out.println("--------------------------------------------------\n");
-
-        System.out.println(
-                "Started at http://localhost:8080/books"
-        );
+        log.info("{}", statsService.getQuickStatsSummary());
+        log.info("--------------------------------------------------\n");
+        log.info("Started at http://localhost:8080/books");
     }
 }
