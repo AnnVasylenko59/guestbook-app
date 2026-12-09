@@ -1,54 +1,57 @@
-# Лабораторна робота №9: Захист веб-застосунку та REST API за допомогою Spring Security
+# Лабораторна робота №10: Обробка винятків, AOP та тестування у Spring Boot
 
 ## 📌 Мета роботи
-Освоїти механізми автентифікації та авторизації у веб-застосунках на базі Spring Security. Навчитися налаштовувати ланцюжок фільтрів безпеки (`SecurityFilterChain`), хешувати паролі через `BCryptPasswordEncoder`, реалізовувати власний `UserDetailsService` та реєстрацію користувачів, розмежовувати доступ за ролями (`USER`, `ADMIN`) для веб-інтерфейсу, контролерів і `/api/**`, а також обробляти помилки `401 Unauthorized` та `403 Forbidden`.
+Ознайомитися з механізмами обробки виняткових ситуацій у Spring Boot, організацією глобальних обробників помилок для REST-контролерів (`@RestControllerAdvice`) та MVC-контролерів (`@ControllerAdvice`), а також використанням аспектно-орієнтованого програмування (AOP) для логування та вимірювання часу виконання сервісних методів. Закріпити навички написання юніт-тестів для шару `core` (JUnit 5 + Mockito) та інтеграційних тестів веб-рівня (`Spring Boot Test` + `MockMvc`).
 
 ---
 
 ## 🛠 Технології та стек
 * **Java 21** (компіляція модулів `core`, `persistence`, `web`)
 * **Spring Boot / Spring MVC / Spring Security 3.3.4**
-* **BCrypt (`BCryptPasswordEncoder`)** для безпечного зберігання паролів
-* **Thymeleaf** та **Thymeleaf Extras Spring Security 6** для умовного рендерингу UI
-* **Flyway** для міграцій БД та оновлення BCrypt-хешів користувачів
-* **ArchUnit** для перевірки архітектурних обмежень між шарами
+* **Spring AOP (`spring-boot-starter-aop`)** та **SLF4J** для прозорого логування та профілювання сервісного шару
+* **JUnit 5** та **Mockito (`mockito-core`)** для ізольованих юніт-тестів бізнес-логіки
+* **Spring Boot Test** та **MockMvc** для інтеграційного тестування обробки винятків на веб-рівні
+* **ArchUnit** для контролю архітектурних обмежень між шарами
 * **Maven** (багатомодульний проєкт: `core`, `persistence`, `web`)
 
 ---
 
 ## 📂 Структура проєкту
-Архітектура проєкту дотримується поділу на три Maven-модулі з контролем залежностей через тести ArchUnit:
+Архітектура проєкту зберігає поділ на три Maven-модулі з ізоляцією доменної логіки від веб-фреймворку:
 
-| Модуль | Призначення | Зміни в ЛР №9 |
+| Модуль | Призначення | Зміни в ЛР №10 |
 | :--- | :--- | :--- |
-| **`core`** | Бізнес-логіка, доменні моделі, порти та сервіси. | Додано `UserAccount`, `UserRepositoryPort` та `UserService` без залежностей від Spring/JPA. |
-| **`persistence`** | Реалізація доступу до даних та міграції БД. | Додано адаптер `JpaUserAdapter` та міграцію `V2__update_users_bcrypt.sql` з BCrypt-хешами для `admin` і `anna_vasylenko`. |
-| **`web`** | Контролери, конфігурація безпеки, шаблони та фільтри. | Додано `SecurityConfig`, `CustomUserDetailsService`, `AuthController`, `SecurityAuditListener`, сторінки `login.html`, `register.html`, `confirm.html`, `error/403.html` та оновлено `fragments/header.html`. |
+| **`core`** | Бізнес-логіка, доменні моделі, винятки, порти та сервіси. | Додано власні винятки (`InvalidCommentDeleteException`, `CommentTooOldException`, `BookNotFoundException`, `InvalidCommentTextException`), оновлено `CommentService` (`delete(...)`, `validateCommentText(...)`) та створено юніт-тести `CommentServiceTest`. |
+| **`persistence`** | Реалізація доступу до даних та міграції БД. | Використовується наявна реалізація портів репозиторіїв (`CommentRepositoryPort`) без змін. |
+| **`web`** | Контролери, глобальні обробники помилок, AOP-аспекти та тести. | Додано `GlobalApiExceptionHandler`, `MvcExceptionHandler`, аспекти `CommentServiceLoggingAspect` і `ServiceExecutionTimeAspect`, оновлено `CommentsController` (`POST /comments/delete`) та створено інтеграційний тест `CommentDeleteExceptionIT`. |
 
 ---
 
 ## 🚀 Виконані завдання
 
-1. **Конфігурація безпеки (`SecurityConfig`) та хешування паролів:**
-   * Підключено `BCryptPasswordEncoder` і налаштовано `SecurityFilterChain` з `@EnableWebSecurity` та `@EnableMethodSecurity`.
-   * Задано публічний доступ до статичних ресурсів і сторінок `/login`, `/register`, `/confirm`, `/403`, `/404`.
-   * Обмежено доступ до `/h2-console/**`, `/api/**` та керування книгами (`/books/add` та змінні/захищені маршрути `/books/**`) виключно для ролі `ADMIN`, тоді як перегляд каталогу і робота з коментарями доступні ролям `USER` та `ADMIN`.
+1. **Валідація та власні винятки у модулі `core` (`CommentService`):**
+   * У пакеті `app.core.exception` створено доменні винятки `InvalidCommentDeleteException`, `CommentTooOldException`, `BookNotFoundException` та `InvalidCommentTextException`.
+   * У `CommentService.delete(long bookId, long commentId, Instant createdAt)` реалізовано перевірку коректності ідентифікаторів (`bookId > 0`, `commentId > 0`), наявності `createdAt` та правила заборони видалення коментарів старше 24 годин перед викликом `repo.delete(bookId, commentId)`.
+   * Додано сервісний метод `validateCommentText(String text)` для перевірки тексту коментаря на порожність і перевищення ліміту у 500 символів.
 
-2. **Автентифікація, `UserDetailsService` та реєстрація (`AuthController`):**
-   * Реалізовано `CustomUserDetailsService` через `UserService` та `JpaUserAdapter` для завантаження користувачів із БД і призначення ролей (`ROLE_USER`, `ROLE_ADMIN`).
-   * Реалізовано сторінки входу (`/login`) і реєстрації (`/register`) з автоматичним хешуванням пароля при створенні нового користувача з роллю `USER` та генерацією коду підтвердження (`/confirm`).
+2. **Глобальна обробка помилок та інтеграція з контролером (`web`):**
+   * Оновлено `CommentsController`: ендпоінт `POST /comments/delete` делегує перевірку та видалення в `commentService.delete(...)`.
+   * Створено `GlobalApiExceptionHandler` (`@RestControllerAdvice`), який перехоплює доменні винятки, логує їх через SLF4J та повертає стандартизовану JSON-відповідь `{"error": "..."}` зі статусами `400 Bad Request` і `404 Not Found`.
+   * Реалізовано `MvcExceptionHandler` (`@ControllerAdvice`) для HTML-контролерів із перенаправленням на сторінку помилки та передачею повідомлення через `RedirectAttributes`.
 
-3. **Обробка `401 Unauthorized` та `403 Forbidden`:**
-   * Для запитів до `/api/**` налаштовано повернення статусу `401 Unauthorized` (`HttpStatusEntryPoint`) при відсутності автентифікації.
-   * Для веб-запитів із недостатніми правами налаштовано `accessDeniedPage("/403")` та створено шаблон `templates/error/403.html`.
+3. **AOP-аспекти для логування та вимірювання часу (`app.web.aop`):**
+   * Підключено залежність `spring-boot-starter-aop` у `web/pom.xml`.
+   * Реалізовано `CommentServiceLoggingAspect` (`@Around` на `CommentService.delete(..)`), який логує аргументи `bookId`, `commentId`, час виконання в мілісекундах та попередження при виникненні винятків без їх поглинання.
+   * Реалізовано `ServiceExecutionTimeAspect` (`@Around("execution(* app.core.service..*(..))")`) для вимірювання часу виконання всіх методів сервісного шару.
 
-4. **Розмежування прав у UI (`fragments/header.html`) та архітектурні перевірки:**
-   * Налаштовано відображення імені користувача та кнопки виходу (`POST /logout`) лише для автентифікованих користувачів, а кнопки «Додати книгу» — лише для ролі `ADMIN`.
-   * Підтверджено проходження архітектурних тестів (`CoreArchitectureTest`, `RepositoryLocationTest`, `WebArchitectureTest`, `ControllerLocationTest`) та збірки `mvn clean package`.
+4. **Юніт- та інтеграційне тестування:**
+   * Написано юніт-тести `CommentServiceTest` (JUnit 5 + Mockito) із перевіркою викидання винятків, `verifyNoInteractions(repo)` при помилках та `verify(repo).delete(...)` при валідних даних.
+   * Написано інтеграційний тест `CommentDeleteExceptionIT` (`@SpringBootTest`, `@AutoConfigureMockMvc`, `@MockBean`), що підтверджує перетворення `CommentTooOldException` на HTTP `400 Bad Request` із JSON `$.error`.
 
 ---
 
 ## 🖥 Перевірка роботи
-1. **Захист API (`GET http://localhost:8080/api/books`):** без авторизації повертається `401 Unauthorized`, під `ADMIN` (`Basic Auth`) — `200 OK` з JSON-списком книг.
-2. **Автентифікація та реєстрація:** відкриття форм `/login` та `/register`, вхід під користувачами `anna_vasylenko` (`USER`) та `admin` (`ADMIN`), вихід на `/login?logout`.
-3. **Авторизація та `403 Forbidden`:** під роллю `USER` у каталозі `/books` відсутня кнопка «Додати книгу», а перехід на `/books/add` відкриває сторінку `403 — Доступ заборонено`.
+1. **Некоректні параметри (`POST /comments/delete` з `bookId=0`):** повертається статус `400 Bad Request` і JSON `{"error": "Некоректні ідентифікатори bookId або commentId"}`.
+2. **Видалення старого коментаря (> 24 годин):** повертається статус `400 Bad Request` і JSON `{"error": "Коментар створено більше ніж 24 години тому і не може бути видалений"}`.
+3. **Валідне видалення коментаря (< 24 годин) та AOP-логи:** коментар видаляється з БД, а в консолі сервера фіксуються записи від `CommentServiceLoggingAspect` та `ServiceExecutionTimeAspect`.
+4. **Автоматизовані тести (`mvn test`):** успішне проходження всіх юніт-, інтеграційних та архітектурних тестів (`BUILD SUCCESS`).
