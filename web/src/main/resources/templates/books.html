@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="uk" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<html lang="uk"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:lang="${#locale.language}">
 <head th:replace="~{fragments/head :: head(#{books.title})}"></head>
 <body>
 
@@ -20,7 +23,10 @@
             <input type="text" name="q" th:value="${q}"
                    th:placeholder="#{books.search.placeholder}" class="input">
             <button type="submit" class="button button-primary" th:text="#{books.search.button}">Знайти</button>
-            <a th:href="@{/books/add}" class="button button-secondary" th:text="#{nav.add}">Додати книгу</a>
+            <a sec:authorize="hasRole('ADMIN')"
+               th:href="@{/books/add}"
+               class="button button-secondary"
+               th:text="#{nav.add}">Додати книгу</a>
         </form>
     </section>
 

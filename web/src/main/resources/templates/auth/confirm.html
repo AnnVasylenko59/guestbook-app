@@ -1,0 +1,14 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Підтвердження акаунту')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="container" style="margin-top: 40px;">
+    <h1>Підтвердження акаунту</h1>
+    <p th:if="${confirmedUser}" th:text="'Акаунт користувача ' + ${confirmedUser} + ' підтверджено!'"></p>
+    <p unless="${confirmedUser}">Код підтвердження недійсний або вже використаний.</p>
+    <a th:href="@{/login}" class="button button-primary">Перейти до входу</a>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

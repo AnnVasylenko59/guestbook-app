@@ -1,0 +1,37 @@
+<!DOCTYPE html>
+<html lang="uk" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/head :: head('Вхід')}"></head>
+<body>
+<header th:replace="~{fragments/header :: header}"></header>
+<main class="container" style="max-width: 440px; margin-top: 40px;">
+    <h1>Вхід у систему</h1>
+
+    <div th:if="${param.error}" style="color: #b91c1c; margin-bottom: 12px;">
+        Невірний логін або пароль.
+    </div>
+    <div th:if="${param.logout}" style="color: #15803d; margin-bottom: 12px;">
+        Ви успішно вийшли із системи.
+    </div>
+    <div th:if="${param.registered}" style="color: #15803d; margin-bottom: 12px;">
+        Реєстрація успішна! Тепер ви можете увійти.
+    </div>
+
+    <form method="post" th:action="@{/login}" style="display: flex; flex-direction: column; gap: 12px;">
+        <input type="hidden" th:name="${_csrf.parameterName}" th:value="${_csrf.token}"/>
+
+        <label for="username">Логін</label>
+        <input id="username" name="username" type="text" class="input" required autofocus>
+
+        <label for="password">Пароль</label>
+        <input id="password" name="password" type="password" class="input" required>
+
+        <button type="submit" class="button button-primary">Увійти</button>
+    </form>
+
+    <p style="margin-top: 16px;">
+        Немає акаунта? <a th:href="@{/register}">Зареєструватися</a>
+    </p>
+</main>
+<footer th:replace="~{fragments/footer :: footer}"></footer>
+</body>
+</html>

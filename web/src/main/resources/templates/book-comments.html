@@ -1,5 +1,8 @@
 <!DOCTYPE html>
-<html lang="uk" xmlns:th="http://www.thymeleaf.org" th:lang="${#locale.language}">
+<html lang="uk"
+      xmlns:th="http://www.thymeleaf.org"
+      xmlns:sec="http://www.thymeleaf.org/extras/spring-security"
+      th:lang="${#locale.language}">
 <head th:replace="~{fragments/head :: head(${book.title})}"></head>
 <body>
 
@@ -51,11 +54,16 @@
 
                     <p class="comment-text" th:text="${comment.text}">text</p>
 
-                    <form method="post" th:action="@{/comments}" class="delete-form">
+                    <form sec:authorize="hasRole('ADMIN')"
+                          method="post"
+                          th:action="@{/comments}"
+                          class="delete-form">
                         <input type="hidden" name="_method" value="delete">
                         <input type="hidden" name="bookId" th:value="${book.id}">
                         <input type="hidden" name="commentId" th:value="${comment.id}">
-                        <button type="submit" class="delete-button" th:text="#{comments.delete}"
+                        <button type="submit"
+                                class="delete-button"
+                                th:text="#{comments.delete}"
                                 th:attr="data-confirm=#{comments.delete.confirm}"
                                 onclick="return confirm(this.dataset.confirm);">Видалити</button>
                     </form>
