@@ -1,4 +1,4 @@
-package app.architecture;
+package app.core.architecture;
 
 import com.tngtech.archunit.core.domain.JavaClasses;
 import com.tngtech.archunit.core.importer.ClassFileImporter;

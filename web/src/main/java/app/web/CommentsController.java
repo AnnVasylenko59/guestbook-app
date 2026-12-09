@@ -129,4 +129,14 @@ public class CommentsController {
             );
         }
     }
+
+    @PostMapping("/comments/delete")
+    public String deleteCommentById(
+            @RequestParam long bookId,
+            @RequestParam long commentId,
+            @RequestParam(required = false) java.time.Instant createdAt
+    ) {
+        commentService.delete(bookId, commentId, createdAt);
+        return "redirect:/comments?bookId=" + bookId;
+    }
 }

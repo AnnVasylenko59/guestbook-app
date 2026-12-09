@@ -1,9 +1,11 @@
-
 package app.core.service;
 
 import app.core.domain.Comment;
 import app.core.domain.Page;
 import app.core.domain.PageRequest;
+import app.core.exception.CommentTooOldException;
+import app.core.exception.InvalidCommentDeleteException;
+import app.core.exception.InvalidCommentTextException;
 import app.core.port.CommentRepositoryPort;
 
 import java.time.Duration;
@@ -14,6 +16,7 @@ public class CommentService {
 
     private static final Duration DELETE_WINDOW =
             Duration.ofHours(24);
+    private static final int MAX_COMMENT_LENGTH = 500;
 
     private final CommentRepositoryPort repo;
 
@@ -92,5 +95,40 @@ public class CommentService {
         }
 
         repo.delete(bookId, commentId);
+    }
+
+    public void delete(long bookId, long commentId, Instant createdAt) {
+        if (bookId <= 0 || commentId <= 0) {
+            throw new InvalidCommentDeleteException(
+                    "Некоректні ідентифікатори bookId або commentId"
+            );
+        }
+
+        if (createdAt == null) {
+            throw new InvalidCommentDeleteException(
+                    "Параметр createdAt є обов'язковим"
+            );
+        }
+
+        Duration age = Duration.between(createdAt, Instant.now());
+        if (age.compareTo(DELETE_WINDOW) > 0) {
+            throw new CommentTooOldException(
+                    "Коментар створено більше ніж 24 години тому і не може бути видалений"
+            );
+        }
+
+        repo.delete(bookId, commentId);
+    }
+
+    public void validateCommentText(String text) {
+        if (text == null || text.isBlank()) {
+            throw new InvalidCommentTextException("Текст коментаря не може бути порожнім");
+        }
+
+        if (text.trim().length() > MAX_COMMENT_LENGTH) {
+            throw new InvalidCommentTextException(
+                    "Текст коментаря перевищує максимальну довжину (" + MAX_COMMENT_LENGTH + " символів)"
+            );
+        }
     }
 }
